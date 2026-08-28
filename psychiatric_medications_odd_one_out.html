@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Psych Meds: One of These Is Not Like the Other</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--ink:#172033;--muted:#68738a;--accent:#5b5bd6;--good:#16835b;--bad:#c33d4b;--border:#dfe4ef;--gold:#e5a93d}
+*{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,#25275e,#5b5bd6);color:white;padding:28px 20px}
+.wrap{max-width:980px;margin:auto}.top{display:flex;justify-content:space-between;gap:20px;align-items:center}
+h1{margin:0 0 6px;font-size:clamp(26px,4vw,40px)} header p{margin:0;opacity:.9}
+.stats{display:flex;gap:10px;flex-wrap:wrap}.pill{background:#ffffff20;border:1px solid #ffffff35;border-radius:999px;padding:8px 12px;font-weight:700}
+main{padding:24px 16px 50px}.card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:24px;box-shadow:0 8px 30px #25305a0c;margin-bottom:18px}
+.instructions{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.tip{background:#f7f7ff;border-radius:14px;padding:14px}.tip b{display:block;margin-bottom:5px}
+.meta{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:14px;margin-bottom:14px}.progress{height:9px;background:#e8ebf4;border-radius:99px;overflow:hidden;margin:8px 0 22px}.bar{height:100%;background:var(--accent);width:0%;transition:.3s}
+.prompt{font-size:21px;font-weight:800;margin:0 0 18px}.choices{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}
+.choice{border:2px solid var(--border);background:white;border-radius:16px;padding:18px;text-align:left;cursor:pointer;transition:.15s;min-height:105px}
+.choice:hover:not(:disabled){border-color:var(--accent);transform:translateY(-2px);box-shadow:0 5px 15px #5b5bd61a}.choice:disabled{cursor:default}
+.choice .name{font-size:20px;font-weight:850}.choice .class{font-size:13px;color:var(--muted);margin-top:4px}
+.choice.correct{border-color:var(--good);background:#effaf5}.choice.wrong{border-color:var(--bad);background:#fff1f3}
+.feedback{display:none;margin-top:18px;border-radius:15px;padding:18px;background:#f5f7fb;border-left:5px solid var(--accent)}.feedback.show{display:block}
+.feedback h3{margin:0 0 7px}.feedback p{margin:7px 0}.why{font-weight:700}
+button.next,button.restart{border:0;background:var(--accent);color:white;border-radius:12px;padding:12px 18px;font-weight:800;cursor:pointer;margin-top:14px}
+button.secondary{background:#eef0ff;color:#333;border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}
+.results{text-align:center;display:none}.results h2{font-size:32px;margin-bottom:5px}.scorebig{font-size:64px;font-weight:900;color:var(--accent)}
+.review{text-align:left;margin-top:20px}.review-item{padding:13px;border-bottom:1px solid var(--border)}.review-item b{display:block}
+small.note{color:var(--muted)}
+@media(max-width:700px){.instructions{grid-template-columns:1fr}.choices{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+<div><h1>One of These Is Not Like the Other</h1><p>Psychiatric Mental Health Nursing • Medication Discrimination Game</p></div>
+<div class="stats"><span class="pill">Round <span id="round">1</span>/<span id="totalRounds">0</span></span><span class="pill">Score <span id="score">0</span></span></div>
+</div></header>
+
+<main class="wrap">
+<section class="card">
+<div class="instructions">
+<div class="tip"><b>1. Compare</b>Look for the shared pattern—not just a fact about one drug.</div>
+<div class="tip"><b>2. Discriminate</b>Three medications fit the clue. One does not.</div>
+<div class="tip"><b>3. Explain</b>After choosing, read the nursing rationale and emergency clue.</div>
+</div>
+</section>
+
+<section id="game" class="card">
+<div class="meta"><span id="category">Category</span><span id="difficulty">Difficulty</span></div>
+<div class="progress"><div class="bar" id="bar"></div></div>
+<p class="prompt" id="prompt"></p>
+<div class="choices" id="choices"></div>
+<div class="feedback" id="feedback">
+<h3 id="feedbackTitle"></h3><p id="feedbackText"></p><p class="why" id="feedbackWhy"></p>
+<button class="next" id="next">Next Round →</button>
+</div>
+</section>
+
+<section id="results" class="card results">
+<h2>Game Complete!</h2><div class="scorebig" id="finalScore"></div>
+<p id="finalMessage"></p>
+<button class="restart" onclick="startGame()">Play Again</button>
+<div class="review" id="review"></div>
+</section>
+
+<section class="card"><small class="note"><b>Study note:</b> This game is for nursing education. Medication effects, contraindications, monitoring, and therapeutic ranges can vary by patient and current clinical guidance. Always verify with an up-to-date drug reference and facility policy.</small></section>
+</main>
+
+<script>
+const rounds = [
+{cat:"Antipsychotics • EPS",diff:"Medium",
+prompt:"Three of these atypical antipsychotics generally have lower EPS liability than the odd one. Which is the exception?",
+choices:[["Olanzapine","Atypical antipsychotic"],["Quetiapine","Atypical antipsychotic"],["Aripiprazole","Atypical antipsychotic"],["Risperidone","Atypical antipsychotic"]],
+answer:"Risperidone",why:"Risperidone has a relatively greater tendency toward dose-related EPS and hyperprolactinemia than the other three listed. Nursing assessment includes monitoring for akathisia, parkinsonism, dystonia, and tardive dyskinesia.",clue:"High-yield discrimination: atypical does not mean zero EPS."},
+{cat:"Antipsychotics • Metabolic",diff:"Medium",
+prompt:"Three are especially associated with substantial metabolic adverse effects such as weight gain and dysglycemia. Which is the odd one out?",
+choices:[["Olanzapine","Atypical antipsychotic"],["Quetiapine","Atypical antipsychotic"],["Clozapine","Atypical antipsychotic"],["Ziprasidone","Atypical antipsychotic"]],
+answer:"Ziprasidone",why:"Ziprasidone generally has a lower metabolic burden than olanzapine, quetiapine, and clozapine. Nursing care still includes monitoring weight, glucose, and lipids as appropriate.",clue:"Think: some atypicals are much more metabolically 'heavy' than others."},
+{cat:"Antipsychotics • Special monitoring",diff:"Easy",
+prompt:"Three can be used without the specialized ANC monitoring associated with clozapine. Which drug is the exception?",
+choices:[["Risperidone","Atypical antipsychotic"],["Quetiapine","Atypical antipsychotic"],["Aripiprazole","Atypical antipsychotic"],["Clozapine","Atypical antipsychotic"]],
+answer:"Clozapine",why:"Clozapine can cause severe neutropenia/agranulocytosis, so ANC monitoring is a major nursing safety requirement. Fever or sore throat warrants prompt evaluation.",clue:"Clozapine = ANC is one of the most testable associations."},
+{cat:"Mood stabilizers • Lithium",diff:"Medium",
+prompt:"Three findings can signal lithium toxicity. Which finding is least characteristic of lithium toxicity?",
+choices:[["Coarse tremor","Lithium"],["Ataxia","Lithium"],["Confusion","Lithium"],["Increased appetite","Lithium"]],
+answer:"Increased appetite",why:"Coarse tremor, ataxia, and confusion are classic warning signs of lithium toxicity. Increased appetite is not a classic toxicity finding. Severe toxicity can progress to seizures and coma.",clue:"Lithium toxicity: GI symptoms + neurologic changes, especially coarse tremor and ataxia."},
+{cat:"Mood stabilizers • Labs",diff:"Easy",
+prompt:"Three medications require attention to liver function because of potential hepatotoxicity. Which is the odd one out?",
+choices:[["Valproate/divalproex","Mood stabilizer"],["Carbamazepine","Mood stabilizer"],["Duloxetine","SNRI antidepressant"],["Lithium","Mood stabilizer"]],
+answer:"Lithium",why:"Valproate, carbamazepine, and duloxetine can require liver-related monitoring. Lithium is primarily associated with renal and thyroid monitoring rather than hepatotoxicity.",clue:"Lithium: kidneys + thyroid + sodium/fluid balance."},
+{cat:"Antidepressants • Serotonin",diff:"Medium",
+prompt:"Three are serotonergic antidepressants in which serotonin syndrome is a key nursing concern. Which is the exception?",
+choices:[["Sertraline","SSRI"],["Venlafaxine","SNRI"],["Fluoxetine","SSRI"],["Bupropion","NDRI-like antidepressant"]],
+answer:"Bupropion",why:"SSRIs and SNRIs substantially increase serotonergic activity. Bupropion primarily affects norepinephrine and dopamine and is not a typical serotonergic antidepressant.",clue:"Serotonin syndrome clues: agitation, diaphoresis, hyperreflexia/clonus, fever."},
+{cat:"Anxiolytics • Benzodiazepines",diff:"Easy",
+prompt:"Three are benzodiazepines with sedation, respiratory depression, and dependence as major nursing concerns. Which is the odd one out?",
+choices:[["Lorazepam","Benzodiazepine"],["Diazepam","Benzodiazepine"],["Alprazolam","Benzodiazepine"],["Buspirone","Anxiolytic"]],
+answer:"Buspirone",why:"Buspirone is not a benzodiazepine and does not produce the same degree of acute sedation or dependence risk. It is used for generalized anxiety and has a delayed onset.",clue:"Buspirone is not a PRN 'rescue' drug for immediate panic relief."},
+{cat:"ADHD medications",diff:"Medium",
+prompt:"Three can increase heart rate/BP and suppress appetite because they are stimulant medications. Which is the odd one out?",
+choices:[["Methylphenidate","Stimulant"],["Amphetamine salts","Stimulant"],["Lisdexamfetamine","Stimulant"],["Atomoxetine","Non-stimulant ADHD medication"]],
+answer:"Atomoxetine",why:"Atomoxetine is a non-stimulant ADHD medication. It can still affect BP/HR, but it does not belong to the stimulant group.",clue:"Don't assume 'ADHD medication' automatically means stimulant."},
+{cat:"Alcohol use disorder",diff:"Medium",
+prompt:"Three medications do NOT require the patient to experience an alcohol–alcohol reaction to work. Which one is specifically designed to create an aversive reaction if alcohol is consumed?",
+choices:[["Naltrexone","Alcohol/opioid use disorder"],["Acamprosate","Alcohol use disorder"],["Disulfiram","Alcohol use disorder"],["Disulfiram","Alcohol use disorder"]],
+answer:"Disulfiram",why:"Disulfiram inhibits aldehyde dehydrogenase, producing an unpleasant reaction when alcohol is consumed. Naltrexone and acamprosate work through different mechanisms and do not intentionally create that reaction.",clue:"Disulfiram = deterrence through an alcohol-triggered reaction."},
+{cat:"Mood stabilizers • Pregnancy",diff:"Hard",
+prompt:"Three are not classically identified by a major neural-tube-defect pregnancy risk. Which is the odd one out?",
+choices:[["Valproate/divalproex","Mood stabilizer"],["Lithium","Mood stabilizer"],["Quetiapine","Atypical antipsychotic"],["Valproate/divalproex","Mood stabilizer"]],
+answer:"Valproate/divalproex",why:"Valproate carries major fetal risks, including neural tube defects, and requires careful pregnancy counseling. The other options have different reproductive risk profiles.",clue:"Valproate = major pregnancy warning; assess pregnancy potential and follow current guidance."},
+{cat:"Antipsychotics • NMS",diff:"Medium",
+prompt:"Three drugs can cause neuroleptic malignant syndrome because they are antipsychotics. Which is the odd one out?",
+choices:[["Haloperidol","Typical antipsychotic"],["Olanzapine","Atypical antipsychotic"],["Risperidone","Atypical antipsychotic"],["Sertraline","SSRI antidepressant"]],
+answer:"Sertraline",why:"NMS is most strongly associated with dopamine-blocking antipsychotics such as haloperidol, olanzapine, and risperidone. Sertraline is an SSRI and is instead associated with serotonin syndrome.",clue:"NMS = fever + severe rigidity + altered mental status + autonomic instability."},
+{cat:"Antidepressants • Special use",diff:"Hard",
+prompt:"Three are antidepressants that can commonly cause sexual dysfunction. Which is the odd one out and is often selected when minimizing sexual side effects is a priority?",
+choices:[["Sertraline","SSRI"],["Escitalopram","SSRI"],["Bupropion","NDRI-like antidepressant"],["Paroxetine","SSRI"]],
+answer:"Bupropion",why:"Sexual dysfunction is common with SSRIs such as sertraline, escitalopram, and paroxetine. Bupropion is generally less likely to cause sexual dysfunction and is also used for smoking cessation.",clue:"Bupropion: think dopamine/norepinephrine, less sexual dysfunction, seizure-risk caution."},
+{cat:"Antipsychotics • Akathisia",diff:"Easy",
+prompt:"Three of these findings are NOT classic akathisia. Which one is the odd one out?",
+choices:[["Inner restlessness",""],["Pacing back and forth",""],["Inability to sit still",""],["Sustained muscle contraction with abnormal posture",""]],
+answer:"Sustained muscle contraction with abnormal posture",
+why:"Akathisia is a subjective feeling of inner restlessness with observable motor activity such as pacing or inability to remain still. A sustained contraction causing abnormal posture is more consistent with acute dystonia, an EPS.",clue:"Akathisia = RESTLESS. Dystonia = sustained muscle contraction/posturing."},
+{cat:"EPS • Recognition",diff:"Easy",
+prompt:"Three findings are extrapyramidal symptoms associated with dopamine-blocking antipsychotics. Which is the odd one out?",
+choices:[["Parkinsonism",""],["Acute dystonia",""],["Akathisia",""],["Polyuria and polydipsia",""]],
+answer:"Polyuria and polydipsia",
+why:"Parkinsonism, acute dystonia, and akathisia are EPS patterns. Polyuria and polydipsia are more strongly associated with conditions such as diabetes insipidus or hyperglycemia, not EPS.",clue:"EPS = dystonia, akathisia, parkinsonism, tardive dyskinesia."},
+{cat:"EPS • Acute dystonia",diff:"Medium",
+prompt:"Three findings fit acute dystonia. Which is the odd one out?",
+choices:[["Neck spasm",""],["Oculogyric crisis",""],["Jaw or tongue spasm",""],["Lip smacking and repetitive chewing movements after long-term therapy",""]],
+answer:"Lip smacking and repetitive chewing movements after long-term therapy",
+why:"Acute dystonia causes sudden sustained muscle contractions, often involving the neck, jaw, eyes, or tongue. Repetitive oral-facial movements after long-term antipsychotic exposure suggest tardive dyskinesia.",clue:"Acute dystonia can occur early; TD is associated with longer exposure."},
+{cat:"EPS • Tardive dyskinesia",diff:"Medium",
+prompt:"Three descriptions are more consistent with tardive dyskinesia. Which is the odd one out?",
+choices:[["Repetitive lip smacking",""],["Tongue movements",""],["Chewing-like movements",""],["Severe muscle rigidity with high fever and autonomic instability",""]],
+answer:"Severe muscle rigidity with high fever and autonomic instability",
+why:"Tardive dyskinesia involves involuntary repetitive movements, especially of the mouth, tongue, and face, typically after prolonged exposure. Severe rigidity, fever, and autonomic instability are red flags for NMS.",clue:"TD = repetitive involuntary movements; NMS = rigidity + fever + autonomic instability."},
+{cat:"NMS • Emergency",diff:"Easy",
+prompt:"Three findings strongly point toward neuroleptic malignant syndrome. Which is the odd one out?",
+choices:[["High fever",""],["Severe muscle rigidity",""],["Altered mental status",""],["Hyperactive bowel sounds with diarrhea and clonus",""]],
+answer:"Hyperactive bowel sounds with diarrhea and clonus",
+why:"NMS classically presents with hyperthermia, severe rigidity, altered mental status, and autonomic instability after dopamine blockade. Hyperreflexia/clonus with diarrhea is more characteristic of serotonin syndrome.",clue:"NMS vs serotonin syndrome: rigidity/hyporeflexia vs clonus/hyperreflexia."},
+{cat:"Serotonin syndrome",diff:"Medium",
+prompt:"Three findings are classic clues for serotonin syndrome. Which is the odd one out?",
+choices:[["Clonus",""],["Hyperreflexia",""],["Diaphoresis and agitation",""],["Severe lead-pipe rigidity with markedly elevated CK",""]],
+answer:"Severe lead-pipe rigidity with markedly elevated CK",
+why:"Serotonin syndrome commonly features agitation, diaphoresis, hyperreflexia, clonus, tremor, and hyperthermia. Severe generalized rigidity and markedly elevated CK are especially concerning for NMS.",clue:"Serotonin syndrome = clonus/hyperreflexia. NMS = severe rigidity."},
+{cat:"Serotonin syndrome • Medications",diff:"Medium",
+prompt:"Three combinations can increase concern for serotonin syndrome. Which is the odd one out?",
+choices:[["Sertraline + MAOI",""],["Fluoxetine + another serotonergic drug",""],["Venlafaxine + another serotonergic drug",""],["Lithium + a consistent sodium/fluid intake",""]],
+answer:"Lithium + a consistent sodium/fluid intake",
+why:"Combining serotonergic medications can substantially increase serotonin toxicity risk. Maintaining consistent sodium and fluid intake is instead a key lithium-safety teaching point.",clue:"Serotonin syndrome risk rises with serotonergic combinations."},
+{cat:"Anticholinergic effects",diff:"Easy",
+prompt:"Three findings are classic anticholinergic effects. Which is the odd one out?",
+choices:[["Dry mouth",""],["Urinary retention",""],["Constipation",""],["Excessive salivation",""]],
+answer:"Excessive salivation",
+why:"Anticholinergic effects include dry mouth, urinary retention, constipation, blurred vision, tachycardia, and decreased sweating. Excessive salivation is the opposite of the expected dry-mouth effect.",clue:"Anticholinergic mnemonic: dry as a bone, blind as a bat, full as a flask, mad as a hatter."},
+{cat:"Anticholinergic effects",diff:"Medium",
+prompt:"Three findings can result from anticholinergic activity. Which is the odd one out?",
+choices:[["Blurred vision",""],["Tachycardia",""],["Decreased sweating",""],["Bradycardia with profuse sweating",""]],
+answer:"Bradycardia with profuse sweating",
+why:"Anticholinergic activity tends to cause blurred vision, tachycardia, and reduced sweating. Bradycardia with profuse sweating does not fit the typical anticholinergic pattern.",clue:"Anticholinergic = dry, flushed, hot, dilated pupils, tachycardia, urinary retention."},
+{cat:"Nursing priority • EPS",diff:"Hard",
+prompt:"A patient recently received an antipsychotic and develops severe neck spasm and upward deviation of the eyes. Which interpretation is the best match?",
+choices:[["Acute dystonia",""],["Akathisia",""],["Tardive dyskinesia",""],["Serotonin syndrome",""]],
+answer:"Acute dystonia",
+why:"Sudden neck, jaw, tongue, or eye muscle contractions after an antipsychotic are classic acute dystonia. This is an EPS emergency when laryngeal muscles are involved because airway compromise can occur.",clue:"Acute dystonia → prompt treatment; airway involvement is an emergency."},
+{cat:"Nursing priority • Akathisia",diff:"Hard",
+prompt:"A patient says, 'I feel like I have to crawl out of my skin,' and repeatedly paces the hallway after starting an antipsychotic. Which finding best fits?",
+choices:[["Akathisia",""],["Tardive dyskinesia",""],["Acute dystonia",""],["Anticholinergic toxicity",""]],
+answer:"Akathisia",
+why:"Akathisia is characterized by subjective inner restlessness plus an inability to remain still, often seen as pacing or shifting position. It can be mistaken for worsening agitation.",clue:"Ask about the patient's subjective feeling of inner restlessness."},
+{cat:"NMS vs serotonin syndrome",diff:"Hard",
+prompt:"Three clues favor serotonin syndrome over neuroleptic malignant syndrome. Which is the odd one out?",
+choices:[["Clonus",""],["Hyperreflexia",""],["Rapid onset after serotonergic exposure",""],["Lead-pipe rigidity after dopamine-blocking antipsychotic exposure",""]],
+answer:"Lead-pipe rigidity after dopamine-blocking antipsychotic exposure",
+why:"Clonus, hyperreflexia, and rapid onset after serotonergic exposure favor serotonin syndrome. Lead-pipe rigidity following dopamine blockade points toward NMS.",clue:"Compare the neuromuscular exam—not just the presence of fever."},
+{cat:"TD vs akathisia",diff:"Hard",
+prompt:"Three descriptions fit tardive dyskinesia better than akathisia. Which is the odd one out?",
+choices:[["Repetitive tongue movements",""],["Lip smacking",""],["Involuntary chewing movements",""],["Subjective inner restlessness with constant pacing",""]],
+answer:"Subjective inner restlessness with constant pacing",
+why:"Tardive dyskinesia is characterized by involuntary repetitive movements, especially oral-facial movements. Subjective inner restlessness with pacing is the hallmark pattern of akathisia.",clue:"TD = involuntary movements; akathisia = can't keep still."}
+
+];
+
+// Fix duplicate-answer rounds by replacing one duplicated choice with a sensible distractor.
+rounds[8].choices = [["Naltrexone","Alcohol/opioid use disorder"],["Acamprosate","Alcohol use disorder"],["Disulfiram","Alcohol use disorder"],["Buspirone","Anxiolytic"]];
+rounds[9].choices = [["Valproate/divalproex","Mood stabilizer"],["Lithium","Mood stabilizer"],["Quetiapine","Atypical antipsychotic"],["Lamotrigine","Mood stabilizer"]];
+
+let current=0,score=0,answered=false,history=[];
+
+function shuffle(a){return [...a].sort(()=>Math.random()-0.5)}
+function startGame(){
+ current=0;score=0;answered=false;history=[];
+ document.getElementById("game").style.display="block";
+ document.getElementById("results").style.display="none";
+ render();
+}
+function render(){
+ answered=false;
+ const r=rounds[current];
+ document.getElementById("round").textContent=current+1;
+ document.getElementById("totalRounds").textContent=rounds.length;
+ document.getElementById("score").textContent=score;
+ document.getElementById("bar").style.width=(current/rounds.length*100)+"%";
+ document.getElementById("category").textContent=r.cat;
+ document.getElementById("difficulty").textContent="Difficulty: "+r.diff;
+ document.getElementById("prompt").textContent=r.prompt;
+ const box=document.getElementById("choices"); box.innerHTML="";
+ shuffle(r.choices).forEach(([name,cls])=>{
+   const b=document.createElement("button"); b.className="choice";
+   b.innerHTML=`<div class="name">${name}</div>`;
+   b.onclick=()=>choose(b,name,r); box.appendChild(b);
+ });
+ document.getElementById("feedback").classList.remove("show");
+}
+function choose(btn,name,r){
+ if(answered)return; answered=true;
+ const buttons=[...document.querySelectorAll(".choice")];
+ buttons.forEach(b=>b.disabled=true);
+ const correct=name===r.answer;
+ if(correct){score++;btn.classList.add("correct");}
+ else{
+   btn.classList.add("wrong");
+   buttons.find(b=>b.querySelector(".name").textContent===r.answer)?.classList.add("correct");
+ }
+ document.getElementById("score").textContent=score;
+ document.getElementById("feedbackTitle").textContent=correct?"✓ Correct — excellent discrimination":"✗ Not quite — compare the pattern again";
+ document.getElementById("feedbackText").innerHTML=`<b>Odd one out: ${r.answer}</b><br>${r.why}`;
+ document.getElementById("feedbackWhy").textContent="Nursing clue: "+r.clue;
+ document.getElementById("feedback").classList.add("show");
+ history.push({prompt:r.prompt,answer:r.answer,correct});
+}
+document.getElementById("next").onclick=()=>{
+ current++;
+ if(current>=rounds.length) finish(); else render();
+};
+function finish(){
+ document.getElementById("game").style.display="none";
+ document.getElementById("results").style.display="block";
+ document.getElementById("finalScore").textContent=`${score}/${rounds.length}`;
+ const pct=score/rounds.length;
+ document.getElementById("finalMessage").textContent=
+   pct>=.9?"Outstanding medication discrimination.":pct>=.75?"Strong performance—review the rationales for the few you missed.":"Good start. Use the rationales to target the medication patterns you need to strengthen.";
+ document.getElementById("review").innerHTML="<h3>Round Review</h3>"+history.map((h,i)=>`<div class="review-item"><b>${i+1}. ${h.correct?"✓":"✗"} ${h.answer}</b><span>${h.prompt}</span></div>`).join("");
+}
+startGame();
+</script>
+</body>
+</html>
